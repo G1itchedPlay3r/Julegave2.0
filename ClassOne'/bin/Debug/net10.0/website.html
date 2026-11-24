@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="no">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Julegaver ønsker 2025</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        #controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        #controls button {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: 2px solid #e0e0e0;
+            background: white;
+            color: #333;
+            cursor: pointer;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        #controls button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        #controls button.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #gift-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        #gift-list li {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        #gift-list li:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        #gift-list li a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+
+        #gift-list li a:hover {
+            color: #764ba2;
+            text-decoration: underline;
+        }
+
+        #gift-list li em {
+            color: #6c757d;
+            font-style: normal;
+        }
+
+        .note {
+            text-align: center;
+            padding: 20px;
+            color: #6c757d;
+            font-size: 1.1em;
+            font-style: italic;
+        }
+
+        .manual-price-badge {
+            display: inline-block;
+            background: #ff6600;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+
+        .price {
+            color: #667eea;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+
+        .shop-name {
+            color: #6c757d;
+            font-style: italic;
+            font-size: 0.95em;
+            margin-left: 5px;
+        }
+
+        .product-info {
+            color: #6c757d;
+            font-size: 0.9em;
+            margin-top: 5px;
+            padding-left: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎄 Julegaver ønsker 2025</h1>
+        </header>
+
+        <div id="controls" aria-label="Velg person"></div>
+
+        <section>
+            <ul id="gift-list" aria-live="polite"></ul>
+            <p class="note" id="status-note">Laster personer fra databasen...</p>
+        </section>
+    </div>
+
+    <script>
+            const listEl = document.getElementById('gift-list');
+            const controlsEl = document.getElementById('controls');
+            const statusNote = document.getElementById('status-note');
+
+            function showMessage(message) {
+                const item = document.createElement('li');
+                const text = document.createElement('em');
+                text.textContent = message;
+                item.append(text);
+                listEl.replaceChildren(item);
+            }
+
+            async function showGifts(person, activeButton) {
+                showMessage('Laster...');
+                controlsEl.querySelectorAll('button').forEach(button => {
+                    button.classList.toggle('active', button === activeButton);
+                });
+
+                try {
+                    const response = await fetch(
+                        `/api/read-only/people/${encodeURIComponent(person.id)}/gifts`);
+                    if (!response.ok) {
+                        throw new Error(`${response.status} ${response.statusText}`);
+                    }
+
+                    const data = await response.json();
+                    if (data.gifts.length === 0) {
+                        showMessage('Ingen ønsker registrert.');
+                    } else {
+                        const items = data.gifts.map(gift => {
+                            const item = document.createElement('li');
+                            const name = document.createElement(gift.priceRunnerUrl ? 'a' : 'strong');
+                            name.textContent = gift.name;
+                            if (gift.priceRunnerUrl) {
+                                name.href = gift.priceRunnerUrl;
+                                name.target = '_blank';
+                                name.rel = 'noopener noreferrer';
+                                name.setAttribute('aria-label', `Open ${gift.name} on PriceRunner`);
+                            }
+                            item.append(name);
+
+                            const price = document.createElement('span');
+                            price.className = 'price';
+                            price.textContent = ` — ${Number(gift.price).toFixed(2)} kr`;
+                            item.append(price);
+
+                            if (gift.description) {
+                                const description = document.createElement('div');
+                                description.className = 'product-info';
+                                description.textContent = `📝 ${gift.description}`;
+                                item.append(description);
+                            }
+
+                            return item;
+                        });
+                        listEl.replaceChildren(...items);
+                    }
+
+                    statusNote.textContent = `Ønskeliste for ${person.name}.`;
+                } catch (error) {
+                    showMessage(`Feil ved henting: ${error.message}`);
+                }
+            }
+
+            async function loadPeople() {
+                try {
+                    const response = await fetch('/api/read-only/people');
+                    if (!response.ok) {
+                        throw new Error(`${response.status} ${response.statusText}`);
+                    }
+
+                    const people = await response.json();
+                    if (people.length === 0) {
+                        showMessage('Ingen personer er registrert.');
+                        statusNote.textContent = 'Legg til personer fra konsollprogrammet.';
+                        return;
+                    }
+
+                    const buttons = people.map(person => {
+                        const button = document.createElement('button');
+                        button.textContent = person.name;
+                        button.addEventListener('click', () => showGifts(person, button));
+                        return button;
+                    });
+                    controlsEl.replaceChildren(...buttons);
+                    await showGifts(people[0], buttons[0]);
+                } catch (error) {
+                    showMessage(`Feil ved henting av personer: ${error.message}`);
+                    statusNote.textContent = 'Kontroller at webserveren kan lese SQLite-databasen.';
+                }
+            }
+
+            loadPeople();
+    </script>
+</body>
+</html>

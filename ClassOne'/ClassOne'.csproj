@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ClassOne</AssemblyName>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ClassOne_</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="website.html" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

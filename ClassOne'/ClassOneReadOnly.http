@@ -1,0 +1,10 @@
+@baseUrl = http://localhost:5000
+
+### List people from the ClassOne SQLite database
+GET {{baseUrl}}/api/read-only/people
+
+### Get a person's gifts (replace 1 with a person ID from the previous response)
+GET {{baseUrl}}/api/read-only/people/1/gifts
+
+### A missing person returns 404
+GET {{baseUrl}}/api/read-only/people/0/gifts
