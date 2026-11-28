@@ -115,6 +115,7 @@ public static class Program
         }
 
         PriceRunnerOffer? offer = null;
+        var lookupFailed = false;
         if (productPageUri is not null)
         {
             try
@@ -124,16 +125,19 @@ public static class Program
             catch (HttpRequestException exception)
                 when (exception.StatusCode == System.Net.HttpStatusCode.Accepted)
             {
+                lookupFailed = true;
                 Console.Error.WriteLine(
                     "PriceRunner returned HTTP 202 instead of the product page; automatic lookup is unavailable from this server. Enter the gift details manually.");
             }
             catch (HttpRequestException)
             {
+                lookupFailed = true;
                 Console.Error.WriteLine(
                     "Could not retrieve the PriceRunner page; enter the gift details manually.");
             }
             catch (OperationCanceledException)
             {
+                lookupFailed = true;
                 Console.Error.WriteLine(
                     "PriceRunner lookup timed out; enter the gift details manually.");
             }
@@ -144,7 +148,7 @@ public static class Program
         var foundPrice = offer is not null && APISearch.TryParsePrice(offer.Price, out price);
         if (offer is null)
         {
-            if (productPageUri is not null)
+            if (productPageUri is not null && !lookupFailed)
             {
                 Console.Error.WriteLine(
                     "No offer was found on the PriceRunner page; enter the gift details manually.");
