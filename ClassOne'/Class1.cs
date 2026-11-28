@@ -93,7 +93,7 @@ public static class Program
 
     private static async Task AddGiftAsync(SqliteStore store)
     {
-        Console.Write("PriceRunner product page URL (leave blank for manual entry): ");
+        Console.Write("Product page URL (PriceRunner or retailer; leave blank for manual entry): ");
         var productPageUrl = Console.ReadLine()?.Trim();
         if (string.IsNullOrWhiteSpace(productPageUrl))
         {
@@ -109,12 +109,12 @@ public static class Program
             }
             catch (ArgumentException)
             {
-                Console.Error.WriteLine("Enter a valid http(s) PriceRunner product page URL.");
+                Console.Error.WriteLine("Enter a valid http(s) product page URL.");
                 return;
             }
         }
 
-        PriceRunnerOffer? offer = null;
+        ProductPageOffer? offer = null;
         var lookupFailed = false;
         if (productPageUri is not null)
         {
@@ -127,19 +127,25 @@ public static class Program
             {
                 lookupFailed = true;
                 Console.Error.WriteLine(
-                    "PriceRunner returned HTTP 202 instead of the product page; automatic lookup is unavailable from this server. Enter the gift details manually.");
+                    "The server returned HTTP 202 instead of the product page; automatic lookup is unavailable from this server. Enter the gift details manually.");
             }
             catch (HttpRequestException)
             {
                 lookupFailed = true;
                 Console.Error.WriteLine(
-                    "Could not retrieve the PriceRunner page; enter the gift details manually.");
+                    "Could not retrieve the product page; enter the gift details manually.");
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                lookupFailed = true;
+                Console.Error.WriteLine(
+                    "The product page contains invalid structured product data; enter the gift details manually.");
             }
             catch (OperationCanceledException)
             {
                 lookupFailed = true;
                 Console.Error.WriteLine(
-                    "PriceRunner lookup timed out; enter the gift details manually.");
+                    "Product page lookup timed out; enter the gift details manually.");
             }
         }
 
@@ -151,7 +157,7 @@ public static class Program
             if (productPageUri is not null && !lookupFailed)
             {
                 Console.Error.WriteLine(
-                    "No offer was found on the PriceRunner page; enter the gift details manually.");
+                    "No priced offer or supported product metadata was found; enter the gift details manually.");
             }
 
             Console.Write("Gift name: ");
@@ -177,7 +183,7 @@ public static class Program
         string? manualGiftUrl = null;
         if (offer is null)
         {
-            Console.Write("Gift link URL (leave blank to use the PriceRunner page above, if any): ");
+            Console.Write("Gift link URL (leave blank to use the product page above, if any): ");
             var linkInput = Console.ReadLine()?.Trim();
             if (!string.IsNullOrWhiteSpace(linkInput))
             {
@@ -467,7 +473,7 @@ public sealed class SqliteStore
         return command.ExecuteNonQuery() == 1;
     }
 
-    public IReadOnlyList<MonitoredPriceRunnerGift> GetMonitoredPriceRunnerGifts()
+    public IReadOnlyList<MonitoredProduct> GetMonitoredProducts()
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
@@ -480,11 +486,11 @@ public sealed class SqliteStore
             ORDER BY Id;
             """;
 
-        var gifts = new List<MonitoredPriceRunnerGift>();
+        var gifts = new List<MonitoredProduct>();
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
-            gifts.Add(new MonitoredPriceRunnerGift(
+            gifts.Add(new MonitoredProduct(
                 reader.GetInt32(0),
                 reader.GetString(1),
                 reader.GetFloat(2),
@@ -494,7 +500,7 @@ public sealed class SqliteStore
         return gifts;
     }
 
-    public void UpdateMonitoredPriceRunnerGift(int giftId, float price, string offerUrl)
+    public void UpdateMonitoredProduct(int giftId, float price, string offerUrl)
     {
         using var connection = new SqliteConnection(_connectionString);
         connection.Open();
