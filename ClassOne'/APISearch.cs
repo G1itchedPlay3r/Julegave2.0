@@ -98,15 +98,21 @@ public sealed class APISearch : BackgroundService
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(RefreshInterval);
-        do
+        try
         {
-            await CheckSavedProductsAsync(stoppingToken);
-            if (stoppingToken.IsCancellationRequested)
+            do
             {
-                break;
+                await CheckSavedProductsAsync(stoppingToken);
+                if (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
             }
+            while (await timer.WaitForNextTickAsync(stoppingToken));
         }
-        while (await timer.WaitForNextTickAsync(stoppingToken));
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
     }
 
     private async Task CheckSavedProductsAsync(CancellationToken cancellationToken)

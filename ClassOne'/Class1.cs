@@ -25,7 +25,9 @@ public static class Program
         store.Initialize();
 
         var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseUrls("http://0.0.0.0:80");
+        var urls = builder.Configuration["urls"];
+        builder.WebHost.UseUrls(
+            string.IsNullOrWhiteSpace(urls) ? "http://0.0.0.0:8080" : urls);
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.Services.AddSingleton<IClassOneReadOnlyStore, ClassOneReadOnlyStore>();
         builder.Services.AddProblemDetails();

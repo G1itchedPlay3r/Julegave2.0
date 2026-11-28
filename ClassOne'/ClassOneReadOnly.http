@@ -1,4 +1,4 @@
-@baseUrl = http://localhost:80
+@baseUrl = http://localhost:8080
 
 ### List people from the ClassOne SQLite database
 GET {{baseUrl}}/api/read-only/people
