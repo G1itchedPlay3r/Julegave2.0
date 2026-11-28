@@ -1,0 +1,32 @@
+# macOS
+.DS_Store
+
+# Visual Studio Code
+.vscode/
+
+# Build output
+[Bb]in/
+[Oo]bj/
+
+# .NET generated files
+*.dll
+*.exe
+*.pdb
+*.deps.json
+*.runtimeconfig.json
+
+# SQLite databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Logs
+*.log

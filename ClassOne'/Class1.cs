@@ -25,7 +25,7 @@ public static class Program
         store.Initialize();
 
         var builder = WebApplication.CreateBuilder();
-        builder.WebHost.UseUrls("http://localhost:5000");
+        builder.WebHost.UseUrls("http://0.0.0.0:80");
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         builder.Services.AddSingleton<IClassOneReadOnlyStore, ClassOneReadOnlyStore>();
         builder.Services.AddProblemDetails();
