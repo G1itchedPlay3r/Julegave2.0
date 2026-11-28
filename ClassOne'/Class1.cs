@@ -121,6 +121,12 @@ public static class Program
             {
                 offer = await APISearch.FindBestOfferAsync(productPageUrl!);
             }
+            catch (HttpRequestException exception)
+                when (exception.StatusCode == System.Net.HttpStatusCode.Accepted)
+            {
+                Console.Error.WriteLine(
+                    "PriceRunner returned HTTP 202 instead of the product page; automatic lookup is unavailable from this server. Enter the gift details manually.");
+            }
             catch (HttpRequestException)
             {
                 Console.Error.WriteLine(

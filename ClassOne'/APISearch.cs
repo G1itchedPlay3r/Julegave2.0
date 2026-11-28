@@ -162,6 +162,14 @@ public sealed class APISearch : BackgroundService
         CancellationToken cancellationToken)
     {
         using var response = await client.GetAsync(pageUri, cancellationToken);
+        if (response.StatusCode == HttpStatusCode.Accepted)
+        {
+            throw new HttpRequestException(
+                "PriceRunner returned HTTP 202 Accepted without the product page.",
+                null,
+                response.StatusCode);
+        }
+
         response.EnsureSuccessStatusCode();
         var html = await response.Content.ReadAsStringAsync(cancellationToken);
 
