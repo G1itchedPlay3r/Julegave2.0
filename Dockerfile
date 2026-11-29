@@ -1,8 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS build
 WORKDIR /src
-COPY ["ClassOne'/ClassOne'.csproj", "ClassOne'/"]
+COPY . .
 RUN dotnet restore "ClassOne'/ClassOne'.csproj"
-COPY ["ClassOne'/", "ClassOne'/"]
 RUN dotnet publish "ClassOne'/ClassOne'.csproj" -c Release --no-restore -o /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0-noble AS final
