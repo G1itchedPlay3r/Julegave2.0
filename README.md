@@ -21,19 +21,20 @@ The SQLite database lives in the `people-data` named volume at
 
 ### Manage people and gifts
 
-The website does not edit catalog data. Stop the background service before
-starting an interactive instance against the same volume:
+The website does not edit catalog data. Open a console session inside the
+running container without stopping the website or price monitor:
 
 ```sh
-docker compose stop app
-docker compose run --rm --service-ports --entrypoint dotnet app ClassOne.dll
-# Use the console menu; action 0 exits.
-docker compose up -d
+docker compose exec app dotnet ClassOne.dll --console-only
 ```
 
-Overriding the entry point and command omits the image's default `--web-only`
-argument and selects normal console mode. Compose supplies stdin and a terminal.
-Do not run another monitor against this volume while the web service is running.
+Enter `1`, then the person's name, to add a person. Use `2` to add a gift or `3`
+to remove a gift. Enter `0` (or close stdin) to exit only the console session;
+the background service stays running. Changes use the same SQLite database and
+appear when the website is refreshed.
+
+`--console-only` starts neither a web server nor another price monitor. Do not
+start a second normal or monitor-only instance against the running catalog.
 
 ### Storage and runtime
 
@@ -53,9 +54,9 @@ contains the HTML frontend and native SQLite dependencies.
 ### Build and smoke checks
 
 ```sh
-docker build -t julegave:1.1.0 .
+docker build -t julegave:1.2.0 .
 docker compose config --quiet
-python3 tests/smoke.py --image julegave:1.1.0
+python3 tests/smoke.py --image julegave:1.2.0
 ```
 
 Add `--case web`, `--case console`, or `--case monitor` to run one scenario.
@@ -78,7 +79,9 @@ CLASSONE_DATABASE_PATH="$PWD/people.dev.db" ASPNETCORE_URLS=http://localhost:808
 
 Omit `--web-only` for the interactive console, website, and monitor together.
 Use `--monitor-only` for background price updates without the website.
-`--web-only` and `--monitor-only` cannot be combined.
+Use `--console-only` to edit the same database without starting a website or
+monitor. Set `CLASSONE_DATABASE_PATH` to the running service's database.
+`--web-only`, `--monitor-only`, and `--console-only` cannot be combined.
 
 Run the smoke check against a local publish:
 

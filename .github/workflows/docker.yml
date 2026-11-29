@@ -17,9 +17,9 @@ jobs:
       - name: Validate Compose configuration
         run: docker compose config --quiet
       - name: Build image
-        run: docker build -t julegave:1.1.0 .
+        run: docker build -t julegave:1.2.0 .
       - name: Check container behavior
-        run: python3 tests/smoke.py --image julegave:1.1.0
+        run: python3 tests/smoke.py --image julegave:1.2.0
       - name: Check Compose deployment and volume permissions
         run: |
           docker compose up -d --no-build

@@ -8,10 +8,20 @@ public static class Program
     {
         var monitorOnly = args.Contains("--monitor-only", StringComparer.OrdinalIgnoreCase);
         var webOnly = args.Contains("--web-only", StringComparer.OrdinalIgnoreCase);
+        var consoleOnly = args.Contains("--console-only", StringComparer.OrdinalIgnoreCase);
 
-        if (monitorOnly && webOnly)
+        if ((monitorOnly ? 1 : 0) + (webOnly ? 1 : 0) + (consoleOnly ? 1 : 0) > 1)
         {
-            throw new ArgumentException("--monitor-only and --web-only cannot be combined.");
+            throw new ArgumentException(
+                "--monitor-only, --web-only, and --console-only cannot be combined.");
+        }
+
+        if (consoleOnly)
+        {
+            var consoleStore = new SqliteStore(ClassOneDatabasePath.Get());
+            consoleStore.Initialize();
+            await RunConsoleAsync(consoleStore);
+            return;
         }
 
         if (monitorOnly)
@@ -55,40 +65,46 @@ public static class Program
 
         try
         {
-            while (true)
-            {
-                Console.Write("Action (1=add person, 2=add gift, 3=remove gift, 0=exit): ");
-
-                switch (Console.ReadLine())
-                {
-                    case "1":
-                        Console.Write("Person name: ");
-                        if (!store.AddPerson(Console.ReadLine() ?? string.Empty))
-                        {
-                            Console.Error.WriteLine("Name is empty or already exists.");
-                        }
-                        break;
-
-                    case "2":
-                        await AddGiftAsync(store);
-                        break;
-
-                    case "3":
-                        RemoveGift(store);
-                        break;
-
-                    case "0":
-                        return;
-
-                    default:
-                        Console.Error.WriteLine("Choose 1, 2, 3, or 0.");
-                        break;
-                }
-            }
+            await RunConsoleAsync(store);
         }
         finally
         {
             await app.StopAsync();
+        }
+    }
+
+    private static async Task RunConsoleAsync(SqliteStore store)
+    {
+        while (true)
+        {
+            Console.Write("Action (1=add person, 2=add gift, 3=remove gift, 0=exit): ");
+
+            switch (Console.ReadLine())
+            {
+                case "1":
+                    Console.Write("Person name: ");
+                    if (!store.AddPerson(Console.ReadLine() ?? string.Empty))
+                    {
+                        Console.Error.WriteLine("Name is empty or already exists.");
+                    }
+                    break;
+
+                case "2":
+                    await AddGiftAsync(store);
+                    break;
+
+                case "3":
+                    RemoveGift(store);
+                    break;
+
+                case "0":
+                case null:
+                    return;
+
+                default:
+                    Console.Error.WriteLine("Choose 1, 2, 3, or 0.");
+                    break;
+            }
         }
     }
 

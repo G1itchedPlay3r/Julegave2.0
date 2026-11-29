@@ -22,11 +22,15 @@ CLASSONE_DATABASE_PATH="$PWD/people.dev.db" \
 # Headless website and monitor: no console menu.
 CLASSONE_DATABASE_PATH="$PWD/people.dev.db" ASPNETCORE_URLS=http://localhost:8080 \
   dotnet run --project "ClassOne'/ClassOne'.csproj" -- --web-only
+
+# Console only: edit a running service's database without another host or monitor.
+CLASSONE_DATABASE_PATH="$PWD/people.dev.db" \
+  dotnet run --project "ClassOne'/ClassOne'.csproj" -- --console-only
 ```
 
 Docker deployment and storage instructions are in `README.md`.
 `docker compose up --build -d` starts the headless service with persistent data.
-Run `python3 tests/smoke.py --image julegave:1.1.0` after building that image,
+Run `python3 tests/smoke.py --image julegave:1.2.0` after building that image,
 or `python3 tests/smoke.py --dll ./publish/ClassOne.dll` after a local publish.
 Use `--case web`, `--case console`, or `--case monitor` for one scenario;
 each scenario first seeds a temporary catalog through the console.
@@ -34,6 +38,7 @@ The image needs ICU for Danish price parsing; retain a globalization-enabled
 runtime and non-root write access to `/data`.
 
 The normal mode needs interactive stdin; console action `0` stops the app.
+In console-only mode, action `0` or EOF exits only the editing process.
 Without a URL environment setting, it binds to `http://0.0.0.0:80`.
 `Program.Main` passes neither its arguments to `WebApplication.CreateBuilder`
 nor to `Host.CreateApplicationBuilder`; configure the web URL through
@@ -59,8 +64,9 @@ when preparing or checking catalog data.
 
 - `Class1.cs` contains `Program` and the writable `SqliteStore`. Startup
   initializes the database before starting either host. Normal mode runs the
-  console menu alongside ASP.NET Core; all modes register `APISearch` as a
-  hosted background service.
+  console menu alongside ASP.NET Core. Console-only mode reuses that menu
+  without starting a host; all other modes register `APISearch` as a hosted
+  background service.
 - `ClassOneDatabasePath.Get()` in `ClassOneReadOnlyStore.cs` is the shared path
   resolver. `CLASSONE_DATABASE_PATH` overrides the default
   `LocalApplicationData/ClassOne/people.db`; relative overrides resolve against
