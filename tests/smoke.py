@@ -23,8 +23,10 @@ def unused_port():
 
 class ProductPage(http.server.BaseHTTPRequestHandler):
     price = "1234.50"
+    requests = 0
 
     def do_GET(self):
+        type(self).requests += 1
         product = {
             "@type": "Product",
             "name": "Smoke gift",
@@ -76,33 +78,31 @@ class App:
                 "-e", f"ASPNETCORE_URLS={self.url}",
                 "--mount", f"type=bind,source={self.data},target=/data",
             ]
-            if mode == "console":
+            if mode in ("console", "console-only"):
                 return command + [
                     "--entrypoint", "dotnet", self.args.image, "ClassOne.dll"
-                ]
+                ] + (["--console-only"] if mode == "console-only" else [])
             return command + [self.args.image] + (
                 ["--monitor-only"] if mode == "monitor" else []
             )
         return [self.args.dotnet, str(Path(self.args.dll).resolve())] + {
             "console": [],
+            "console-only": ["--console-only"],
             "web": ["--web-only"],
             "monitor": ["--monitor-only"],
         }[mode]
 
     @contextlib.contextmanager
-    def run(self, mode, input_text=None):
-        name = f"julegave-smoke-{uuid.uuid4().hex}"
+    def run(self, mode, input_text=None, name=None):
+        name = name or f"julegave-smoke-{uuid.uuid4().hex}"
         log = self.data.parent / f"{name}.log"
-        environment = os.environ.copy()
-        environment["CLASSONE_DATABASE_PATH"] = str(self.data / "people.db")
-        environment["ASPNETCORE_URLS"] = self.url
         with log.open("w") as output:
             process = subprocess.Popen(
                 self.command(mode, name),
                 stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
                 stdout=output,
                 stderr=subprocess.STDOUT,
-                env=environment,
+                env=self.environment(),
                 text=True,
             )
             try:
@@ -126,6 +126,27 @@ class App:
                         process.wait()
                         raise AssertionError(f"Shutdown timed out:\n{log.read_text()}")
         assert process.returncode == 0, log.read_text()
+
+    def environment(self):
+        environment = os.environ.copy()
+        environment["CLASSONE_DATABASE_PATH"] = str(self.data / "people.db")
+        environment["ASPNETCORE_URLS"] = self.url
+        return environment
+
+    def edit(self, input_text, container=None, extra_args=(), expect_success=True):
+        if self.args.image and container is not None:
+            command = [
+                "docker", "exec", "-i", container,
+                "dotnet", "ClassOne.dll", "--console-only",
+            ]
+        else:
+            command = self.command("console-only", f"julegave-smoke-{uuid.uuid4().hex}")
+        result = subprocess.run(
+            command + list(extra_args), input=input_text, capture_output=True,
+            text=True, env=self.environment(), timeout=30,
+        )
+        assert (result.returncode == 0) == expect_success, result.stdout + result.stderr
+        return result
 
     def get(self, path):
         with urllib.request.urlopen(self.url + path, timeout=2) as response:
@@ -172,13 +193,26 @@ def main():
             assert links == (source, source.replace("/product", "/buy")), links
             print("PASS console entry, native SQLite, and Danish product price parsing")
 
+            if args.case in ("all", "console"):
+                requests = ProductPage.requests
+                app.edit("0\n")
+                app.edit("")
+                assert ProductPage.requests == requests, "Console-only started a monitor"
+                assert not app.ready(), "Console-only unexpectedly served HTTP"
+                for mode in ("--web-only", "--monitor-only"):
+                    result = app.edit("", extra_args=[mode], expect_success=False)
+                    assert "cannot be combined" in result.stderr, result.stderr
+                print("PASS console-only isolation, EOF, and incompatible modes")
+
             if args.case in ("all", "web"):
-                for _ in range(2):
-                    with app.run("web") as (process, log):
+                expected_people = [{"id": 1, "name": "Smoke Person"}]
+                for iteration in range(2):
+                    name = f"julegave-smoke-{uuid.uuid4().hex}"
+                    with app.run("web", name=name) as (process, log):
                         wait_for(app.ready, process, log)
                         assert b"<!doctype html>" in app.get("/"), "Published HTML missing"
                         people = json.loads(app.get("/api/read-only/people"))
-                        assert people == [{"id": 1, "name": "Smoke Person"}], people
+                        assert people == expected_people, people
                         gifts = json.loads(app.get("/api/read-only/people/1/gifts"))
                         assert gifts["gifts"][0]["name"] == "Smoke gift", gifts
                         assert gifts["gifts"][0]["price"] == 1234.5, gifts
@@ -188,6 +222,25 @@ def main():
                         except urllib.error.HTTPError as error:
                             assert error.code == 404, error.code
                         assert "Action (" not in log.read_text(), "Headless console loop ran"
+                        if iteration == 0:
+                            app.edit(
+                                "1\nLive Person\n2\n\nLive gift\n25\nLive Person\nDescription\n\n0\n",
+                                container=name,
+                            )
+                            expected_people.append({"id": 2, "name": "Live Person"})
+                            expected_people.sort(key=lambda person: person["name"])
+                            people = json.loads(app.get("/api/read-only/people"))
+                            assert people == expected_people, people
+                            gifts = json.loads(app.get("/api/read-only/people/2/gifts"))
+                            gift = gifts["gifts"][0]
+                            assert gift["name"] == "Live gift" and gift["price"] == 25, gifts
+                            app.edit(f"3\nLive Person\n{gift['id']}\n0\n", container=name)
+                            gifts = json.loads(app.get("/api/read-only/people/2/gifts"))
+                            assert gifts["gifts"] == [], gifts
+                            app.edit("", container=name)
+                            assert process.poll() is None, "Console exit stopped the service"
+                            assert app.ready(), "Service unavailable after console exit"
+                            print("PASS live console edits, gift removal, and independent exit")
                 print("PASS headless HTTP, published frontend, shutdown, and persistence")
 
             if args.case in ("all", "monitor"):
