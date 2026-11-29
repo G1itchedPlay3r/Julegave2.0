@@ -1,0 +1,14 @@
+.git
+.github
+**/bin
+**/obj
+**/*.db
+**/*.db-shm
+**/*.db-wal
+**/*.sqlite
+**/*.sqlite3
+**/*.log
+.vscode
+.idea
+tests
+publish

@@ -7,6 +7,12 @@ public static class Program
     private static async Task Main(string[] args)
     {
         var monitorOnly = args.Contains("--monitor-only", StringComparer.OrdinalIgnoreCase);
+        var webOnly = args.Contains("--web-only", StringComparer.OrdinalIgnoreCase);
+
+        if (monitorOnly && webOnly)
+        {
+            throw new ArgumentException("--monitor-only and --web-only cannot be combined.");
+        }
 
         if (monitorOnly)
         {
@@ -38,6 +44,12 @@ public static class Program
         app.MapClassOneReadOnlyEndpoints();
         app.MapGet("/", () =>
             Results.File(Path.Combine(AppContext.BaseDirectory, "website.html"), "text/html"));
+
+        if (webOnly)
+        {
+            await app.RunAsync();
+            return;
+        }
 
         await app.StartAsync();
 
